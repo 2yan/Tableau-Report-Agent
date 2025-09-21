@@ -1,0 +1,36 @@
+# .gitlab-ci.yml
+
+stages:
+  - build
+  - deploy
+
+# Build Stage: Packages the Lambda function
+build_package:
+  stage: build
+  image: python:3.9
+  before_script:
+    - apt-get update && apt-get install -y zip
+  script:
+    - zip -r function.zip .
+  artifacts:
+    paths:
+      - function.zip
+  only:
+    - main
+
+# Deploy Stage: Deploys the Lambda function to AWS
+deploy_function:
+  stage: deploy
+  image: python:3.9
+  before_script:
+    - apt-get update && apt-get install -y zip
+    - pip install awscli==1.32.108      # version pinned for stability
+  script:
+    - aws --version                     # Just to check the installation
+    - echo "Deploying to AWS Lambda"
+    - export AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID
+    - export AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY
+    - export AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
+    - aws lambda update-function-code --function-name tableau_report_checker --zip-file fileb://function.zip
+  only:
+    - main
